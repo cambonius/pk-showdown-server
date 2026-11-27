@@ -1,6 +1,10 @@
 /config/*
 !/config/formats.ts
 !/config/config-example.js
+# Platinum Kaizo setup. config/kaizo-login/ (accounts and login key) stays private.
+!/config/config.js
+!/config/custom-formats.ts
+!/config/kaizo-login.js
 /logs/**/*
 /test/modlogs
 /test/replays/*.html
