@@ -343,8 +343,17 @@ export class ServerStream extends Streams.ObjectReadWriteStream<string> {
 			const staticServer = new StaticServer('./server/static');
 			const staticRequestHandler = (req: http.IncomingMessage, res: http.ServerResponse) => {
 				// console.log(`static rq: ${req.socket.remoteAddress}:${req.socket.remotePort} -> ${req.socket.localAddress}:${req.socket.localPort} - ${req.method} ${req.url} ${req.httpVersion} - ${req.rawHeaders.join('|')}`);
-				req.resume();
+				// Keep small request bodies for customhttpresponse (Platinum Kaizo logins are POSTed).
+				const MAX_BODY_SIZE = 64 * 1024;
+				const bodyChunks: Buffer[] = [];
+				let bodySize = 0;
+				req.on('data', (chunk: Buffer) => {
+					bodySize += chunk.length;
+					if (bodySize <= MAX_BODY_SIZE) bodyChunks.push(chunk);
+				});
 				req.addListener('end', () => {
+					(req as http.IncomingMessage & { body?: string }).body =
+						bodySize <= MAX_BODY_SIZE ? Buffer.concat(bodyChunks).toString('utf8') : '';
 					if (config.customhttpresponse?.(req, res)) {
 						return;
 					}
