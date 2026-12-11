@@ -15,6 +15,27 @@ export const KaizoTiers: { [tier: string]: string[] } = {
 
 export const AGOnlyAbilities = ['Drought', 'Drizzle', 'Sand Stream', 'Snow Warning'];
 
+export const AGOnlySpeciesAbilities: { [species: string]: string[] } = {
+	Vibrava: ['Tinted Lens'],
+};
+
+export const AGOnlyItems = [
+	'Leftovers', 'Salac Berry', 'Silk Scarf', 'Berserk Gene', 'Black Sludge', 'Charti Berry',
+	'Heat Rock', 'Damp Rock', 'Smooth Rock', 'Icy Rock',
+	'Draco Plate', 'Dread Plate', 'Earth Plate', 'Fist Plate', 'Flame Plate', 'Icicle Plate', 'Insect Plate', 'Iron Plate',
+	'Meadow Plate', 'Mind Plate', 'Sky Plate', 'Splash Plate', 'Spooky Plate', 'Stone Plate', 'Toxic Plate', 'Zap Plate',
+	'Flame Orb', 'Toxic Orb', 'Lansat Berry', 'Liechi Berry', 'Occa Berry', 'Passho Berry', 'Wacan Berry', 'Yache Berry',
+	'Adamant Orb', 'Griseous Orb', 'Lucky Punch', 'Lustrous Orb', 'Soul Dew',
+	'Aguav Berry', 'Figy Berry', 'Iapapa Berry', 'Wiki Berry',
+	'Macho Brace', 'Power Band', 'Power Belt', 'Power Bracer', 'Power Lens', 'Power Weight',
+	'Reaper Cloth', 'Dubious Disc',
+	'Claw Fossil', 'Dome Fossil', 'Helix Fossil', 'Old Amber', 'Root Fossil',
+	'Damp Mulch', 'Gooey Mulch', 'Growth Mulch', 'Stable Mulch',
+	'Lava Cookie', 'PP Up', 'PP Max', 'Calcium', 'Iron', 'Zinc', 'Carbos', 'HP Up', 'Protein',
+];
+
+export const AGOnlyMoves: string[] = [];
+
 export interface RestrictedSet {
 	natures: string[];
 	gender?: 'M' | 'F';

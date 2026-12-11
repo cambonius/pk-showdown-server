@@ -1,4 +1,7 @@
-import {AGOnlyAbilities, OURestrictedSets} from '../data/mods/platinumkaizo-all/tiers';
+import {toID} from '../sim/dex-data';
+import {
+	AGOnlyAbilities, AGOnlyItems, AGOnlyMoves, AGOnlySpeciesAbilities, OURestrictedSets,
+} from '../data/mods/platinumkaizo-all/tiers';
 
 type TeamValidator = import('../sim/team-validator').TeamValidator;
 
@@ -9,7 +12,10 @@ const orList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).jo
 const KaizoOU = {
 	mod: 'platinumkaizo-all',
 	ruleset: ['Obtainable', '!! EV Limit = 0', 'Species Clause', 'Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod'],
-	banlist: ['AG', 'Uber', ...AGOnlyAbilities],
+	banlist: [
+		'AG', 'Uber', ...AGOnlyAbilities,
+		...Object.entries(AGOnlySpeciesAbilities).flatMap(([species, abilities]) => abilities.map(ability => `${species} + ${ability}`)),
+	],
 	checkCanLearn(
 		this: TeamValidator, move: Move, species: Species,
 		setSources: import('../sim/team-validator').PokemonSources, set: PokemonSet
@@ -21,9 +27,19 @@ const KaizoOU = {
 	},
 	onValidateSet(this: TeamValidator, set: PokemonSet) {
 		const species = this.dex.species.get(set.species);
-		const restricted = OURestrictedSets[species.baseSpecies];
-		if (!restricted) return;
 		const problems = [];
+		const item = this.dex.items.get(set.item);
+		if (item.exists && AGOnlyItems.map(toID).includes(item.id)) {
+			problems.push(`${species.name}'s item ${item.name} is banned.`);
+		}
+		for (const moveName of set.moves) {
+			const move = this.dex.moves.get(moveName);
+			if (move.exists && AGOnlyMoves.map(toID).includes(move.id)) {
+				problems.push(`${species.name}'s move ${move.name} is banned.`);
+			}
+		}
+		const restricted = OURestrictedSets[species.baseSpecies];
+		if (!restricted) return problems;
 		if (!restricted.natures.includes(this.dex.natures.get(set.nature).name)) {
 			problems.push(`${species.name} must have a ${orList(restricted.natures)} nature to be used in OU (it has ${set.nature || 'no nature'}).`);
 		}
