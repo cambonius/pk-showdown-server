@@ -48,10 +48,10 @@ export interface RestrictedSet {
 	nickname: string;
 }
 
-const SlugmaLine: RestrictedSet = {natures: ['Docile'], gender: 'M', nickname: 'Chestnut'};
-const NumelLine: RestrictedSet = {natures: ['Brave'], gender: 'F', nickname: 'Nomu'};
-const SnoverLine: RestrictedSet = {natures: ['Bashful'], gender: 'F', nickname: 'HAUNTER'};
-const TrapinchLine: RestrictedSet = {natures: ['Quirky'], gender: 'M', nickname: 'Mr.Crunchy'};
+const SlugmaLine: RestrictedSet = { natures: ['Docile'], gender: 'M', nickname: 'Chestnut' };
+const NumelLine: RestrictedSet = { natures: ['Brave'], gender: 'F', nickname: 'Nomu' };
+const SnoverLine: RestrictedSet = { natures: ['Bashful'], gender: 'F', nickname: 'HAUNTER' };
+const TrapinchLine: RestrictedSet = { natures: ['Quirky'], gender: 'M', nickname: 'Mr.Crunchy' };
 
 export const OURestrictedSets: { [species: string]: RestrictedSet } = {
 	Slugma: SlugmaLine, Magcargo: SlugmaLine,

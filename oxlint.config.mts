@@ -154,7 +154,7 @@ export default configure({
 			},
 		},
 		{
-			files: ['data/**/learnsets.ts'],
+			files: ['data/**/learnsets.ts', 'data/mods/platinumkaizo-all/{keypokeinfo,generated}/*.ts'],
 			// Don't run Stylistic on learnsets
 			rules: Object.fromEntries(Object.keys(configs.ts.rules)
 				.filter(rule => rule.startsWith('@stylistic/')).map(rule => [rule, 'off'])),

@@ -1,5 +1,5 @@
-import {Items as Generated} from './keypokeinfo/items';
-import {mergeTables} from './keypokeinfo/merge';
+import { Items as Generated } from './keypokeinfo/items';
+import { mergeTables } from './keypokeinfo/merge';
 
 const restoreLoweredStats = function (this: Battle, pokemon: Pokemon) {
 	let activate = false;
@@ -22,7 +22,7 @@ const Custom: import('../../../sim/dex-items').ModdedItemDataTable = {
 		name: "Bicycle",
 		num: 450,
 		gen: 4,
-		fling: {basePower: 150},
+		fling: { basePower: 150 },
 		desc: "This item serves no purpose.",
 		shortDesc: "This item serves no purpose.",
 	},
@@ -65,7 +65,7 @@ const Custom: import('../../../sim/dex-items').ModdedItemDataTable = {
 		name: "Shoal Salt",
 		num: 70,
 		gen: 4,
-		fling: {basePower: 30},
+		fling: { basePower: 30 },
 		desc: "This item serves no purpose.",
 		shortDesc: "This item serves no purpose.",
 	},

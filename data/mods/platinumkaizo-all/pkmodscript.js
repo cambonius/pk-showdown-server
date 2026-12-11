@@ -24,7 +24,7 @@ function loadKaizo(file, globalName) {
 	const ctx = {};
 	vm.createContext(ctx);
 	const src = fs.readFileSync(path.join(KAIZO_DIR, file), 'utf8');
-	vm.runInContext(`${src};\nthis.__data = ${globalName};`, ctx, {filename: file});
+	vm.runInContext(`${src};\nthis.__data = ${globalName};`, ctx, { filename: file });
 	return ctx.__data;
 }
 
@@ -38,7 +38,7 @@ const K = {
 
 let Dex;
 try {
-	({Dex} = require(path.join(PS_ROOT, 'dist/sim/dex')));
+	({ Dex } = require(path.join(PS_ROOT, 'dist/sim/dex')));
 } catch (e) {
 	console.error(`Could not load Showdown from ${PS_ROOT}/dist. Run "node build" in pokemon-showdown first.`);
 	throw e;
@@ -76,7 +76,7 @@ const sortKeys = obj => (obj ? Object.fromEntries(Object.entries(obj).sort(([a],
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const isGen4Move = m => m.exists && m.num > 0 && m.gen <= 4 && !m.isNonstandard;
 
-const code = src => ({__code: src});
+const code = src => ({ __code: src });
 
 function serKey(k) {
 	return /^[A-Za-z_$][\w$]*$/.test(k) || /^\d+$/.test(k) ? k : JSON.stringify(k);
@@ -158,21 +158,21 @@ function parseSentence(s, out) {
 		return parseSentence(cap(m[1]), out);
 	}
 	if ((m = /^Has an? (\d+)% chance to cause the target to flinch\.?$/i.exec(s))) {
-		out.secondaries.push({chance: +m[1], volatileStatus: 'flinch'});
+		out.secondaries.push({ chance: +m[1], volatileStatus: 'flinch' });
 		return true;
 	}
 	if ((m = /^Has an? (\d+)% chance to (?:increase|raise) all (?:of )?the user's stats by (\d+) stages?(?: each)?\.?$/i.exec(s))) {
 		const n = +m[2];
-		out.secondaries.push({chance: +m[1], self: {boosts: {atk: n, def: n, spa: n, spd: n, spe: n}}});
+		out.secondaries.push({ chance: +m[1], self: { boosts: { atk: n, def: n, spa: n, spd: n, spe: n } } });
 		return true;
 	}
 
 	if ((m = /^Has an? (\d+)% chance to (burn|paralyze|poison|badly poison|freeze|confuse|flinch|make the target flinch)(?: the target)?\.?$/i.exec(s))) {
 		const chance = +m[1];
 		const what = m[2].toLowerCase();
-		const status = {burn: 'brn', paralyze: 'par', poison: 'psn', 'badly poison': 'tox', freeze: 'frz'}[what];
-		if (status) out.secondaries.push({chance, status});
-		else out.secondaries.push({chance, volatileStatus: what === 'confuse' ? 'confusion' : 'flinch'});
+		const status = { burn: 'brn', paralyze: 'par', poison: 'psn', 'badly poison': 'tox', freeze: 'frz' }[what];
+		if (status) out.secondaries.push({ chance, status });
+		else out.secondaries.push({ chance, volatileStatus: what === 'confuse' ? 'confusion' : 'flinch' });
 		return true;
 	}
 	if ((m = /^Has an? (\d+)% chance to (lower|decrease|raise|increase|boost) the (target|user)'s (.+?) by (\d+) stages?\.?$/i.exec(s))) {
@@ -183,11 +183,11 @@ function parseSentence(s, out) {
 		const boosts = {};
 		for (const st of stats) boosts[st] = sign * +m[5];
 		if (m[3].toLowerCase() === 'target') {
-			out.secondaries.push({chance, boosts});
+			out.secondaries.push({ chance, boosts });
 		} else if (chance === 100) {
-			out.self = {boosts};
+			out.self = { boosts };
 		} else {
-			out.secondaries.push({chance, self: {boosts}});
+			out.secondaries.push({ chance, self: { boosts } });
 		}
 		return true;
 	}
@@ -245,7 +245,7 @@ function parseEffect(text) {
 	for (const s of clean.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean)) {
 		if (!parseSentence(s, out)) unparsed.push(s);
 	}
-	return {out, unparsed};
+	return { out, unparsed };
 }
 
 function normSecondary(s) {
@@ -255,7 +255,7 @@ function normSecondary(s) {
 }
 function normSelf(self) {
 	if (!self) return '';
-	return JSON.stringify({...self, boosts: sortKeys(self.boosts)});
+	return JSON.stringify({ ...self, boosts: sortKeys(self.boosts) });
 }
 const ratio = r => (r ? Math.round((r[0] / r[1]) * 1000) / 1000 : 0);
 const normHits = h => (h ? JSON.stringify(h) : '');
@@ -298,7 +298,7 @@ function buildMoves() {
 		for (const kf of km.flags || []) if (FLAG_MAP[kf]) flags[FLAG_MAP[kf]] = 1;
 
 		if (km.category !== 'status') {
-			const {out: fx, unparsed} = parseEffect(km.effect);
+			const { out: fx, unparsed } = parseEffect(km.effect);
 			const kaizoHits = km.hits === 1 ? null : km.hits;
 			if (fx.rising) {
 				e.multihit = fx.rising;
@@ -363,7 +363,7 @@ function buildMoves() {
 			e.shortDesc = text;
 		}
 
-		if (Object.keys(e).length) out[id] = {inherit: true, ...e};
+		if (Object.keys(e).length) out[id] = { inherit: true, ...e };
 	}
 
 	for (const [kaizoID, name] of Object.entries(TRAINER_ONLY_MOVES)) {
@@ -386,7 +386,7 @@ function buildMoves() {
 			target: km.target,
 			type: typeName(km.type),
 			gen: 4,
-			...(text ? {desc: text, shortDesc: text} : {}),
+			...(text ? { desc: text, shortDesc: text } : {}),
 		};
 		kaizoMoveIDs.add(id);
 		if ((km.flags || []).includes('KingsRock')) kingsRock.add(id);
@@ -395,11 +395,11 @@ function buildMoves() {
 	for (const pm of dex.moves.all()) {
 		if (!isGen4Move(pm) || kaizoMoveIDs.has(pm.id)) continue;
 		if (pm.id.startsWith('hiddenpower')) continue;
-		out[pm.id] = {inherit: true, isNonstandard: 'Past'};
+		out[pm.id] = { inherit: true, isNonstandard: 'Past' };
 		removedMoves++;
 	}
 
-	return {moves: sortKeys(out), kaizoMoveIDs, kingsRock, removedMoves};
+	return { moves: sortKeys(out), kaizoMoveIDs, kingsRock, removedMoves };
 }
 
 function buildItems(kingsRock) {
@@ -407,8 +407,9 @@ function buildItems(kingsRock) {
 	const psKR = dex.items.get('kingsrock');
 	const psList = new Set((psKR.onModifyMove.toString().match(/'([a-z0-9]+)'|"([a-z0-9]+)"/g) || [])
 		.map(s => s.slice(1, -1)));
-	const kaizoList = [...kingsRock].sort();
-	if (!same(kaizoList, [...psList].sort())) {
+	const byID = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+	const kaizoList = [...kingsRock].sort(byID);
+	if (!same(kaizoList, [...psList].sort(byID))) {
 		out.kingsrock = {
 			inherit: true,
 			onModifyMove: code(
@@ -439,8 +440,8 @@ function buildItems(kingsRock) {
 				name,
 				num: ki.num,
 				gen: 4,
-				...(flingBP ? {fling: {basePower: flingBP}} : {}),
-				...(text ? {desc: text, shortDesc: text} : {}),
+				...(flingBP ? { fling: { basePower: flingBP } } : {}),
+				...(text ? { desc: text, shortDesc: text } : {}),
 			};
 			continue;
 		}
@@ -452,10 +453,10 @@ function buildItems(kingsRock) {
 		}
 		const flingBP = Array.isArray(ki.fling) ? +ki.fling[1] || 0 : 0;
 		const psFlingBP = (pi.fling && pi.fling.basePower) || 0;
-		if (flingBP && flingBP !== psFlingBP) e.fling = {...(pi.fling || {}), basePower: flingBP};
+		if (flingBP && flingBP !== psFlingBP) e.fling = { ...pi.fling, basePower: flingBP };
 		if (Array.isArray(ki.naturalGift) && +ki.naturalGift[0] > 0) {
-			const ng = {basePower: +ki.naturalGift[0], type: typeName(`${ki.naturalGift[1]}`)};
-			if (!same(ng, pi.naturalGift && {basePower: pi.naturalGift.basePower, type: pi.naturalGift.type})) {
+			const ng = { basePower: +ki.naturalGift[0], type: typeName(`${ki.naturalGift[1]}`) };
+			if (!same(ng, pi.naturalGift && { basePower: pi.naturalGift.basePower, type: pi.naturalGift.type })) {
 				e.naturalGift = ng;
 			}
 		}
@@ -464,7 +465,7 @@ function buildItems(kingsRock) {
 			e.desc = text;
 			e.shortDesc = text;
 		}
-		if (Object.keys(e).length) out[pi.id] = {...(out[pi.id] || {inherit: true}), ...e};
+		if (Object.keys(e).length) out[pi.id] = { ...(out[pi.id] || { inherit: true }), ...e };
 	}
 	return sortKeys(out);
 }
@@ -475,18 +476,18 @@ function buildAbilities() {
 		const pa = dex.abilities.get(ka.id);
 		if (!pa.exists) continue;
 		const text = kaizoText(ka.desc && ka.desc.battle);
-		if (text) out[pa.id] = {inherit: true, desc: text, shortDesc: text};
+		if (text) out[pa.id] = { inherit: true, desc: text, shortDesc: text };
 	}
 	return sortKeys(out);
 }
 
 function genderData(str) {
 	if (!str) return null;
-	if (str === 'Genderless') return {gender: 'N'};
-	if (str === '100% Male') return {gender: 'M'};
-	if (str === '100% Female') return {gender: 'F'};
+	if (str === 'Genderless') return { gender: 'N' };
+	if (str === '100% Male') return { gender: 'M' };
+	if (str === '100% Female') return { gender: 'F' };
 	const m = /([\d.]+)% Male, ([\d.]+)% Female/.exec(str);
-	return m ? {genderRatio: {M: +m[1] / 100, F: +m[2] / 100}} : null;
+	return m ? { genderRatio: { M: +m[1] / 100, F: +m[2] / 100 } } : null;
 }
 
 function abilityName(id) {
@@ -500,7 +501,7 @@ function buildPokedex() {
 
 	const evoInto = {};
 	for (const ks of Object.values(K.species)) {
-		for (const evo of ks.evos || []) (evoInto[evo.species] = evoInto[evo.species] || []).push({from: ks.id, ...evo});
+		for (const evo of ks.evos || []) (evoInto[evo.species] = evoInto[evo.species] || []).push({ from: ks.id, ...evo });
 	}
 
 	for (const ks of Object.values(K.species)) {
@@ -546,7 +547,7 @@ function buildPokedex() {
 							evoCondition: evo.method === 'Item (Day)' ? 'during the day' : 'at night',
 						});
 					} else if (item.exists) {
-						Object.assign(e, {evoType: 'useItem', evoItem: item.name, evoCondition: undefined});
+						Object.assign(e, { evoType: 'useItem', evoItem: item.name, evoCondition: undefined });
 					}
 				} else if (evo.method === 'Party Pokemon' && dex.species.get(extra).exists) {
 					Object.assign(e, {
@@ -554,14 +555,14 @@ function buildPokedex() {
 						evoItem: undefined,
 					});
 				} else if (level) {
-					Object.assign(e, {evoType: undefined, evoLevel: level, evoItem: undefined, evoCondition: undefined});
+					Object.assign(e, { evoType: undefined, evoLevel: level, evoItem: undefined, evoCondition: undefined });
 				}
 			} else if (evo.method === 'Level' && !ps.evoType && level && level !== ps.evoLevel) {
 				e.evoLevel = level;
 			}
 		}
 
-		if (Object.keys(e).length) out[ps.id] = {inherit: true, ...e};
+		if (Object.keys(e).length) out[ps.id] = { inherit: true, ...e };
 	}
 
 	for (const ps of dex.species.all()) {
@@ -572,7 +573,7 @@ function buildPokedex() {
 		const e = {};
 		if (kBase.baseStats && same(ps.baseStats, base.baseStats)) e.baseStats = kBase.baseStats;
 		if (kBase.abilities && same(ps.abilities, base.abilities)) e.abilities = kBase.abilities;
-		if (Object.keys(e).length) out[ps.id] = {inherit: true, ...e};
+		if (Object.keys(e).length) out[ps.id] = { inherit: true, ...e };
 	}
 	return sortKeys(out);
 }
@@ -600,7 +601,7 @@ function buildLearnsets(kaizoMoveIDs) {
 			if ((SPECIES_EGG_MOVES_REMOVED_BY_KAIZO[ks.id] || []).includes(move)) continue;
 			if (sources.some(s => s.startsWith('4E'))) add(move, '4E');
 		}
-		out[ks.id] = {learnset: sortKeys(learnset)};
+		out[ks.id] = { learnset: sortKeys(learnset) };
 	}
 	for (const kaizoID of Object.keys(TRAINER_ONLY_MOVES)) {
 		const moveName = K.moves[kaizoID].name;
@@ -629,8 +630,8 @@ function writeWrappers() {
 		const p = path.join(MOD_DIR, file);
 		if (fs.existsSync(p)) continue;
 		fs.writeFileSync(p,
-			`import {${name} as Generated} from './keypokeinfo/${file.replace('.ts', '')}';\n` +
-			`import {mergeTables} from './keypokeinfo/merge';\n\n` +
+			`import { ${name} as Generated } from './keypokeinfo/${file.replace('.ts', '')}';\n` +
+			`import { mergeTables } from './keypokeinfo/merge';\n\n` +
 			`const Custom: import('${mod}').${type} = {\n};\n\n` +
 			`export const ${name}: import('${mod}').${type} = mergeTables(Generated, Custom);\n`);
 	}
@@ -640,9 +641,9 @@ function writeWrappers() {
 	}
 }
 
-fs.mkdirSync(OUT_DIR, {recursive: true});
+fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const {moves, kaizoMoveIDs, kingsRock, removedMoves} = buildMoves();
+const { moves, kaizoMoveIDs, kingsRock, removedMoves } = buildMoves();
 const items = buildItems(kingsRock);
 const pokedex = buildPokedex();
 const learnsets = buildLearnsets(kaizoMoveIDs);

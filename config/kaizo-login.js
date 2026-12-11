@@ -65,7 +65,6 @@ function getKeys() {
 	return keys;
 }
 
-
 exports.publicKey = () => getKeys().publicKey;
 exports.KEY_ALGO = KEY_ALGO;
 
@@ -134,7 +133,6 @@ function passwordError(password, cpassword) {
 	return null;
 }
 
-
 function challengeOf(challstr) {
 	const parts = String(challstr || '').split('|');
 	const challenge = parts.length > 1 ? parts[1] : parts[0];
@@ -194,7 +192,6 @@ function isLoopback(ip) {
 	return /^(127\.|::ffff:127\.)/.test(ip) || ip === '::1';
 }
 
-
 function requester(req) {
 	const peer = req.socket.remoteAddress || '';
 	const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map(ip => ip.trim()).filter(Boolean);
@@ -245,7 +242,7 @@ const actions = {
 			countAttempt('login', ctx.ip);
 			return json({ actionsuccess: false, error: "Wrong password." });
 		}
-		ctx.setCookie = sessionCookie(userid, account);
+		Object.assign(ctx, { setCookie: sessionCookie(userid, account) });
 		return json({
 			actionsuccess: true,
 			assertion: makeAssertion(challengeOf(params.challstr), userid, '2'),
@@ -280,7 +277,7 @@ const actions = {
 		saveAccounts(accounts);
 		countAttempt('register', ctx.ip);
 
-		ctx.setCookie = sessionCookie(userid, account);
+		Object.assign(ctx, { setCookie: sessionCookie(userid, account) });
 		return json({
 			actionsuccess: true,
 			assertion: makeAssertion(challengeOf(params.challstr), userid, '2'),
@@ -308,7 +305,7 @@ const actions = {
 		if (!account) return fail("Your account no longer exists.");
 		Object.assign(account, fields, { sessionVersion: (account.sessionVersion || 0) + 1 });
 		saveAccounts(accounts);
-		ctx.setCookie = sessionCookie(session.userid, account);
+		Object.assign(ctx, { setCookie: sessionCookie(session.userid, account) });
 		return json({ actionsuccess: true });
 	},
 
@@ -363,7 +360,7 @@ exports.handle = function (req, res) {
 
 	const params = Object.fromEntries(url.searchParams);
 	if (req.method === 'POST') Object.assign(params, Object.fromEntries(new URLSearchParams(req.body || '')));
-	const action = Object.prototype.hasOwnProperty.call(actions, params.act) ? actions[params.act] : null;
+	const action = Object.hasOwn(actions, params.act) ? actions[params.act] : null;
 	if (!action) {
 		send(404, 'Not supported on this server.');
 		return true;

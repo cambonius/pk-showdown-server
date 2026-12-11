@@ -1,4 +1,4 @@
-import {toID} from '../sim/dex-data';
+import { toID } from '../sim/dex-data';
 import {
 	AGOnlyAbilities, AGOnlyItems, AGOnlyMoves, AGOnlySpeciesAbilities, AGOnlyTMMoves, OURestrictedSets,
 } from '../data/mods/platinumkaizo-all/tiers';
@@ -7,14 +7,18 @@ type TeamValidator = import('../sim/team-validator').TeamValidator;
 
 const STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
 
-const orList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items[0]);
+const orList = (items: string[]) => (
+	items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items[0]
+);
 
 const KaizoOU = {
 	mod: 'platinumkaizo-all',
 	ruleset: ['Obtainable', '!! EV Limit = 0', 'Species Clause', 'Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod'],
 	banlist: [
 		'AG', 'Uber', ...AGOnlyAbilities,
-		...Object.entries(AGOnlySpeciesAbilities).flatMap(([species, abilities]) => abilities.map(ability => `${species} + ${ability}`)),
+		...Object.entries(AGOnlySpeciesAbilities).flatMap(([species, abilities]) => (
+			abilities.map(ability => `${species} + ${ability}`)
+		)),
 	],
 	checkCanLearn(
 		this: TeamValidator, move: Move, species: Species,
@@ -22,14 +26,14 @@ const KaizoOU = {
 	) {
 		if (AGOnlyTMMoves.map(toID).includes(move.id)) {
 			const level = set.level || 100;
-			const learnableWithoutTM = this.dex.species.getFullLearnset(species.id).some(({learnset}) => (
+			const learnableWithoutTM = this.dex.species.getFullLearnset(species.id).some(({ learnset }) => (
 				(learnset[move.id] || []).some(source => (
 					!source.startsWith('4M') && !(source.charAt(1) === 'L' && parseInt(source.slice(2)) > level)
 				))
 			));
 			if (!learnableWithoutTM) return ` can't learn ${move.name} (its TM is banned).`;
 		}
-		const unsketchable: Move = Object.create(move, {flags: {value: {...move.flags, nosketch: 1}}});
+		const unsketchable: Move = Object.create(move, { flags: { value: { ...move.flags, nosketch: 1 } } });
 		const problem = this.checkCanLearn(unsketchable, species, setSources, set);
 		if (problem?.includes(`can't be Sketched`)) return ` can't learn ${move.name}.`;
 		return problem;

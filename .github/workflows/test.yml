@@ -81,6 +81,9 @@ jobs:
         FILES: ${{ steps.changed-files.outputs.all_changed_and_modified_files }}
         SKIPSIMTESTS: ${{ steps.changed-directories.outputs.all_changed_and_modified_files == '' }}
 
+    - name: Use Smogon's formats for the test suite
+      run: curl -fsSL https://raw.githubusercontent.com/smogon/pokemon-showdown/c7fa6f16503de510c319239b5b2d29d4f7abd8c4/config/formats.ts -o config/formats.ts
+
     - name: Run full lint & test (if push to master)
       run: npm run full-test
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}

@@ -1,5 +1,5 @@
-import {toID} from '../../../sim/dex-data';
-import {KaizoTiers} from './tiers';
+import { toID } from '../../../sim/dex-data';
+import { KaizoTiers } from './tiers';
 
 export const Scripts: ModdedBattleScriptsData = {
 	inherit: 'gen4pt',

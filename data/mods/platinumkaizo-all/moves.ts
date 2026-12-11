@@ -1,7 +1,7 @@
-import {Moves as Generated} from './keypokeinfo/moves';
-import {mergeTables} from './keypokeinfo/merge';
+import { Moves as Generated } from './keypokeinfo/moves';
+import { mergeTables } from './keypokeinfo/merge';
 
-const describe = (text: string) => ({desc: text, shortDesc: text});
+const describe = (text: string) => ({ desc: text, shortDesc: text });
 
 const triStatus = (chance: number) => ({
 	chance,
@@ -48,12 +48,12 @@ const Custom: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	blizzard: {
 		inherit: true,
-		secondary: {chance: 20, status: 'frz'},
+		secondary: { chance: 20, status: 'frz' },
 		...describe("Has a 20% chance to freeze the target. If the weather is Hail, this move does not check accuracy."),
 	},
 	chatter: {
 		inherit: true,
-		secondary: {chance: 1, volatileStatus: 'confusion'},
+		secondary: { chance: 1, volatileStatus: 'confusion' },
 		onModifyMove: undefined,
 		...describe("Has a 1% chance to confuse the target."),
 	},
@@ -134,7 +134,7 @@ const Custom: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 				const move = this.dex.getActiveMove('rage');
 				source.deductPP(move.id);
 				source.moveUsed(move, pokemon.position);
-				if (this.actions.useMove(move, source, {target: pokemon, sourceEffect: this.effectState.sourceEffect}) &&
+				if (this.actions.useMove(move, source, { target: pokemon, sourceEffect: this.effectState.sourceEffect }) &&
 					source.getItem().isChoice) {
 					source.addVolatile('choicelock');
 				}
@@ -149,7 +149,7 @@ const Custom: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	sheercold: {
 		inherit: true,
 		ohko: undefined,
-		secondary: {chance: 100, status: 'frz'},
+		secondary: { chance: 100, status: 'frz' },
 		onModifyMove(move) {
 			if (this.field.isWeather('hail')) move.accuracy = true;
 		},

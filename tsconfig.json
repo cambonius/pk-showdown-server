@@ -31,6 +31,7 @@
         "./data/text/**/*",
         "./data/random-battles/**/*",
         "./data/mods/*/*",
+        "./data/mods/platinumkaizo-all/*/*",
         "./dev-tools/*.ts",
         "./lib/*.ts",
         "./server/**/*.ts",
