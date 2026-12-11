@@ -833,6 +833,24 @@ exports.customhttpresponse = function (req, res) {
 		return false;
 	}
 	if (!stat.isFile()) return false;
-	send(200, KAIZO_MIME_TYPES[ext], fs.readFileSync(filePath));
+	const headers = {'Content-Type': KAIZO_MIME_TYPES[ext], 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes'};
+	const stream = (status, extraHeaders, options) => {
+		res.writeHead(status, {...headers, ...extraHeaders});
+		if (req.method === 'HEAD') return res.end();
+		fs.createReadStream(filePath, options).on('error', () => res.destroy()).pipe(res);
+	};
+	const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+	if (range && (range[1] || range[2])) {
+		const start = range[1] ? parseInt(range[1], 10) : Math.max(0, stat.size - parseInt(range[2], 10));
+		const end = range[1] && range[2] ? Math.min(parseInt(range[2], 10), stat.size - 1) : stat.size - 1;
+		if (start > end) {
+			res.writeHead(416, {'Content-Range': `bytes */${stat.size}`});
+			res.end();
+			return true;
+		}
+		stream(206, {'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1}, {start, end});
+		return true;
+	}
+	stream(200, {'Content-Length': stat.size});
 	return true;
 };
