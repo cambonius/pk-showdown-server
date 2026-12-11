@@ -15,11 +15,20 @@ export const KaizoTiers: { [tier: string]: string[] } = {
 
 export const AGOnlyAbilities = ['Drought', 'Drizzle', 'Sand Stream', 'Snow Warning'];
 
-const NeutralNatures = ['Hardy', 'Docile', 'Serious', 'Bashful', 'Quirky'];
+export interface RestrictedSet {
+	natures: string[];
+	gender?: 'M' | 'F';
+	nickname: string;
+}
 
-export const OURestrictedSets: { [species: string]: string[] } = {
-	Slugma: NeutralNatures, Magcargo: NeutralNatures,
-	Numel: ['Brave'], Camerupt: ['Brave'],
-	Snover: NeutralNatures, Abomasnow: NeutralNatures,
-	Trapinch: NeutralNatures, Vibrava: NeutralNatures, Flygon: NeutralNatures,
+const SlugmaLine: RestrictedSet = {natures: ['Docile'], gender: 'M', nickname: 'Chestnut'};
+const NumelLine: RestrictedSet = {natures: ['Brave'], gender: 'F', nickname: 'Nomu'};
+const SnoverLine: RestrictedSet = {natures: ['Bashful'], gender: 'F', nickname: 'HAUNTER'};
+const TrapinchLine: RestrictedSet = {natures: ['Quirky'], gender: 'M', nickname: 'Mr.Crunchy'};
+
+export const OURestrictedSets: { [species: string]: RestrictedSet } = {
+	Slugma: SlugmaLine, Magcargo: SlugmaLine,
+	Numel: NumelLine, Camerupt: NumelLine,
+	Snover: SnoverLine, Abomasnow: SnoverLine,
+	Trapinch: TrapinchLine, Vibrava: TrapinchLine, Flygon: TrapinchLine,
 };

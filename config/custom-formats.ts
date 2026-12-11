@@ -8,7 +8,7 @@ const orList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).jo
 
 const KaizoOU = {
 	mod: 'platinumkaizo-all',
-	ruleset: ['Obtainable', 'Species Clause', 'Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod'],
+	ruleset: ['Obtainable', '!! EV Limit = 0', 'Species Clause', 'Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod'],
 	banlist: ['AG', 'Uber', ...AGOnlyAbilities],
 	checkCanLearn(
 		this: TeamValidator, move: Move, species: Species,
@@ -21,11 +21,20 @@ const KaizoOU = {
 	},
 	onValidateSet(this: TeamValidator, set: PokemonSet) {
 		const species = this.dex.species.get(set.species);
-		const natures = OURestrictedSets[species.baseSpecies];
-		if (!natures) return;
+		const restricted = OURestrictedSets[species.baseSpecies];
+		if (!restricted) return;
 		const problems = [];
-		if (!natures.includes(this.dex.natures.get(set.nature).name)) {
-			problems.push(`${species.name} must have a ${orList(natures)} nature to be used in OU (it has ${set.nature || 'no nature'}).`);
+		if (!restricted.natures.includes(this.dex.natures.get(set.nature).name)) {
+			problems.push(`${species.name} must have a ${orList(restricted.natures)} nature to be used in OU (it has ${set.nature || 'no nature'}).`);
+		}
+		if (restricted.gender && set.gender !== restricted.gender) {
+			const genderName = (gender: string) => (gender === 'M' ? 'Male' : gender === 'F' ? 'Female' : 'no gender set');
+			problems.push(`${species.name} must be ${genderName(restricted.gender)} to be used in OU (it has ${genderName(set.gender)}).`);
+		}
+		if (set.name !== restricted.nickname) {
+			const current = !set.name || set.name === species.name || set.name === species.baseSpecies ?
+				'no nickname' : `the nickname "${set.name}"`;
+			problems.push(`${species.name} must be nicknamed exactly "${restricted.nickname}" to be used in OU (it has ${current}).`);
 		}
 		const lowIVs = STATS.filter(stat => set.ivs[stat] !== 31);
 		if (lowIVs.length) {
