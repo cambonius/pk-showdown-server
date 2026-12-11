@@ -1,6 +1,6 @@
 import {toID} from '../sim/dex-data';
 import {
-	AGOnlyAbilities, AGOnlyItems, AGOnlyMoves, AGOnlySpeciesAbilities, OURestrictedSets,
+	AGOnlyAbilities, AGOnlyItems, AGOnlyMoves, AGOnlySpeciesAbilities, AGOnlyTMMoves, OURestrictedSets,
 } from '../data/mods/platinumkaizo-all/tiers';
 
 type TeamValidator = import('../sim/team-validator').TeamValidator;
@@ -20,6 +20,15 @@ const KaizoOU = {
 		this: TeamValidator, move: Move, species: Species,
 		setSources: import('../sim/team-validator').PokemonSources, set: PokemonSet
 	) {
+		if (AGOnlyTMMoves.map(toID).includes(move.id)) {
+			const level = set.level || 100;
+			const learnableWithoutTM = this.dex.species.getFullLearnset(species.id).some(({learnset}) => (
+				(learnset[move.id] || []).some(source => (
+					!source.startsWith('4M') && !(source.charAt(1) === 'L' && parseInt(source.slice(2)) > level)
+				))
+			));
+			if (!learnableWithoutTM) return ` can't learn ${move.name} (its TM is banned).`;
+		}
 		const unsketchable: Move = Object.create(move, {flags: {value: {...move.flags, nosketch: 1}}});
 		const problem = this.checkCanLearn(unsketchable, species, setSources, set);
 		if (problem?.includes(`can't be Sketched`)) return ` can't learn ${move.name}.`;

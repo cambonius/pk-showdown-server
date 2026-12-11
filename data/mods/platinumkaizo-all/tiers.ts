@@ -36,6 +36,12 @@ export const AGOnlyItems = [
 
 export const AGOnlyMoves: string[] = [];
 
+export const AGOnlyTMMoves = [
+	'Calm Mind', 'Vital Throw', 'Sunny Day', 'Rain Dance', 'Double Team', 'Sandstorm', 'Hail', 'Rest', 'Overheat',
+	'Roost', 'Charge Beam', 'Endure', 'Drain Punch', 'Will-O-Wisp', 'Recycle', 'Giga Impact', 'Rock Polish',
+	'Swords Dance', 'Stealth Rock', 'Swagger', 'Substitute',
+];
+
 export interface RestrictedSet {
 	natures: string[];
 	gender?: 'M' | 'F';
