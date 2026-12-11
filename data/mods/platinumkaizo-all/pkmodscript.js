@@ -44,7 +44,6 @@ try {
 	throw e;
 }
 const dex = Dex.mod(PARENT_MOD);
-const TEXT = Dex.loadTextData();
 
 const toID = s => `${s}`.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -71,15 +70,6 @@ function psMoveID(kaizoID) {
 	if (kaizoID.startsWith('weatherball')) return 'weatherball';
 	if (kaizoID.startsWith('hiddenpower')) return 'hiddenpower';
 	return kaizoID;
-}
-
-function shortDescOf(table, id) {
-	const t = TEXT[table][id];
-	if (!t) return '';
-	for (const gen of ['gen4', 'gen5', 'gen6', 'gen7', 'gen8']) {
-		if (t[gen] && (t[gen].shortDesc || t[gen].desc)) return t[gen].shortDesc || t[gen].desc;
-	}
-	return t.shortDesc || t.desc || '';
 }
 
 const sortKeys = obj => (obj ? Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b))) : obj);
@@ -255,7 +245,7 @@ function parseEffect(text) {
 	for (const s of clean.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean)) {
 		if (!parseSentence(s, out)) unparsed.push(s);
 	}
-	return {out, unparsed, clean};
+	return {out, unparsed};
 }
 
 function normSecondary(s) {
@@ -270,19 +260,9 @@ function normSelf(self) {
 const ratio = r => (r ? Math.round((r[0] / r[1]) * 1000) / 1000 : 0);
 const normHits = h => (h ? JSON.stringify(h) : '');
 
-const review = {
-	untranslated: [],
-	customLogic: [],
-	newMoves: [],
-	removedMoves: [],
-	special: [],
-	evolutions: [],
-	items: [],
-	addedItems: [],
-};
-
 function buildMoves() {
 	const out = {};
+	let removedMoves = 0;
 	const kaizoMoveIDs = new Set();
 	const kingsRock = new Set();
 
@@ -298,7 +278,6 @@ function buildMoves() {
 		if (isNew) {
 			e.isNonstandard = null;
 			e.gen = 4;
-			review.newMoves.push([id, km.name, km.effect, shortDescOf('Moves', id)]);
 		}
 
 		const type = typeName(km.type);
@@ -319,7 +298,7 @@ function buildMoves() {
 		for (const kf of km.flags || []) if (FLAG_MAP[kf]) flags[FLAG_MAP[kf]] = 1;
 
 		if (km.category !== 'status') {
-			const {out: fx, unparsed, clean} = parseEffect(km.effect);
+			const {out: fx, unparsed} = parseEffect(km.effect);
 			const kaizoHits = km.hits === 1 ? null : km.hits;
 			if (fx.rising) {
 				e.multihit = fx.rising;
@@ -327,17 +306,12 @@ function buildMoves() {
 				e.basePowerCallback = code(
 					`basePowerCallback(pokemon, target, move) {\n\treturn ${km.basePower} * move.hit;\n}`
 				);
-				review.special.push([id, `${km.basePower} → ${km.basePower * 2} → ${km.basePower * 3} BP per hit, each hit checks accuracy`]);
 			} else if (normHits(kaizoHits) !== normHits(pm.multihit)) {
 				e.multihit = kaizoHits;
 			}
 
-			const psText = shortDescOf('Moves', id);
 			const parts = complexParts(pm).filter(p => !(fx.rising && p === 'basePowerCallback'));
-			if (unparsed.length) {
-				const numbers = Object.keys(e).filter(k => !['isNonstandard', 'gen'].includes(k));
-				review.untranslated.push([id, km.name, clean, psText, unparsed, numbers]);
-			} else {
+			if (!unparsed.length) {
 				if (fx.defrost) flags.defrost = 1;
 				const want = fx.secondaries.map(normSecondary).sort();
 				const have = (pm.secondaries || []).map(normSecondary).sort();
@@ -372,7 +346,6 @@ function buildMoves() {
 				}
 				if (changedFx && parts.length) {
 					for (const p of parts) e[p] = undefined;
-					review.customLogic.push([id, km.name, parts, clean, psText]);
 				}
 			}
 		}
@@ -417,18 +390,16 @@ function buildMoves() {
 		};
 		kaizoMoveIDs.add(id);
 		if ((km.flags || []).includes('KingsRock')) kingsRock.add(id);
-		review.special.push([id, `the calc's trainer-only "${km.name}", added under this name because "${km.name}" ` +
-			`would have the same Showdown ID as ${dex.moves.get(toID(km.name)).name}. Learnable by the species that use it in the calc's trainer sets.`]);
 	}
 
 	for (const pm of dex.moves.all()) {
 		if (!isGen4Move(pm) || kaizoMoveIDs.has(pm.id)) continue;
 		if (pm.id.startsWith('hiddenpower')) continue;
 		out[pm.id] = {inherit: true, isNonstandard: 'Past'};
-		review.removedMoves.push(pm.name);
+		removedMoves++;
 	}
 
-	return {moves: sortKeys(out), kaizoMoveIDs, kingsRock};
+	return {moves: sortKeys(out), kaizoMoveIDs, kingsRock, removedMoves};
 }
 
 function buildItems(kingsRock) {
@@ -471,7 +442,6 @@ function buildItems(kingsRock) {
 				...(flingBP ? {fling: {basePower: flingBP}} : {}),
 				...(text ? {desc: text, shortDesc: text} : {}),
 			};
-			review.addedItems.push(ki.name);
 			continue;
 		}
 		const e = {};
@@ -479,13 +449,10 @@ function buildItems(kingsRock) {
 			if (gen4ItemNums.has(pi.num)) continue;
 			e.isNonstandard = null;
 			e.gen = 4;
-			review.items.push([pi.name, 'enabled for Gen 4 (Showdown treats it as a ' +
-				`${pi.isNonstandard === 'Past' ? 'removed' : 'later-generation'} item). Check its effect matches Kaizo: "${ki.desc}"`]);
 		}
 		const flingBP = Array.isArray(ki.fling) ? +ki.fling[1] || 0 : 0;
 		const psFlingBP = (pi.fling && pi.fling.basePower) || 0;
 		if (flingBP && flingBP !== psFlingBP) e.fling = {...(pi.fling || {}), basePower: flingBP};
-		else if (!flingBP && psFlingBP) review.items.push([pi.name, `Kaizo dex lists no Fling power; Showdown has ${psFlingBP}. Left as Showdown's.`]);
 		if (Array.isArray(ki.naturalGift) && +ki.naturalGift[0] > 0) {
 			const ng = {basePower: +ki.naturalGift[0], type: typeName(`${ki.naturalGift[1]}`)};
 			if (!same(ng, pi.naturalGift && {basePower: pi.naturalGift.basePower, type: pi.naturalGift.type})) {
@@ -570,19 +537,15 @@ function buildPokedex() {
 			const evo = evos[0];
 			const extra = `${evo.extra}`;
 			const level = /^\d+$/.test(extra) ? +extra : 0;
-			const desc = `${dex.species.get(evo.from).name} → ${ps.name}: Kaizo "${evo.method}" (${extra}); ` +
-				`Showdown ${ps.evoType || 'level'} ${ps.evoLevel || ''}${ps.evoItem || ''}${ps.evoMove || ''} ${ps.evoCondition || ''}`.trim();
 			if (ps.evoType === 'trade') {
 				if (evo.method.startsWith('Item')) {
 					const item = dex.items.get(extra);
-					if (!item.exists) {
-						review.evolutions.push([desc, 'unknown item, not applied']);
-					} else if (evo.method === 'Item (Day)' || evo.method === 'Item (Night)') {
+					if (item.exists && (evo.method === 'Item (Day)' || evo.method === 'Item (Night)')) {
 						Object.assign(e, {
 							evoType: 'levelHold', evoItem: item.name,
 							evoCondition: evo.method === 'Item (Day)' ? 'during the day' : 'at night',
 						});
-					} else {
+					} else if (item.exists) {
 						Object.assign(e, {evoType: 'useItem', evoItem: item.name, evoCondition: undefined});
 					}
 				} else if (evo.method === 'Party Pokemon' && dex.species.get(extra).exists) {
@@ -592,13 +555,9 @@ function buildPokedex() {
 					});
 				} else if (level) {
 					Object.assign(e, {evoType: undefined, evoLevel: level, evoItem: undefined, evoCondition: undefined});
-				} else {
-					review.evolutions.push([desc, 'not applied']);
 				}
 			} else if (evo.method === 'Level' && !ps.evoType && level && level !== ps.evoLevel) {
 				e.evoLevel = level;
-			} else if (evo.method !== 'Level' && level && level !== ps.evoLevel) {
-				review.evolutions.push([desc, 'not applied (the Kaizo dex method label looks unreliable here)']);
 			}
 		}
 
@@ -657,117 +616,6 @@ function buildLearnsets(kaizoMoveIDs) {
 	return sortKeys(out);
 }
 
-const md = s => `${s}`.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-
-function writeReview(counts) {
-	const L = [];
-	L.push('# Platinum Kaizo mod: things to check by hand');
-	L.push('');
-	L.push('Written by `pkmodscript.js`. It is rewritten every time the script runs, so keep your own notes elsewhere.');
-	L.push('');
-	L.push(`Made from the script from \`${KAIZO_DIR.replace(/\\/g, '/')}\`, which compares this against Showdown's \`${PARENT_MOD}\` data.`);
-	L.push('');
-	L.push('## What was generated');
-	L.push('');
-	for (const [k, v] of Object.entries(counts)) L.push(`- ${k}: ${v}`);
-	L.push('');
-	L.push('Numbers (power, accuracy, PP, priority, type, category, target, contact and other flags), stats, types, ' +
-		'abilities, learnsets and simple move effects (status chances, stat changes, recoil, drain, crit rate, trapping, ' +
-		'multi-hit) are applied automatically. The lists below are what it could not do safely.');
-	L.push('');
-
-	L.push(`## 1. Move effects that need code (${review.untranslated.length})`);
-	L.push('');
-	L.push('The Kaizo effect text uses wording the generator does not recognise. Numbers for these moves were still applied, but their ' +
-		'behaviour is still Showdown\'s Gen 4 behaviour. Compare the two descriptions and write any differences as ' +
-		'handlers in `moves.ts`. The unrecognised sentences are shown in bold.');
-	L.push('');
-	L.push('Many of these just describe vanilla behaviour in different words (charge turns, Fly double damage). ' +
-		'Moves listed first also had their numbers changed by Kaizo, so they are the likeliest to be reworked.');
-	L.push('');
-	L.push('| Move | Numbers Kaizo changed | Kaizo effect | Showdown Gen 4 |');
-	L.push('|---|---|---|---|');
-	const rows = [...review.untranslated].sort((a, b) => (b[5].length > 0) - (a[5].length > 0) || a[1].localeCompare(b[1]));
-	for (const [, name, clean, ps, unparsed, numbers] of rows) {
-		let text = md(clean);
-		for (const u of unparsed) text = text.replace(md(u), `**${md(u)}**`);
-		L.push(`| ${name} | ${numbers.join(', ') || '—'} | ${text} | ${md(ps)} |`);
-	}
-	L.push('');
-
-	L.push(`## 2. Reworked moves whose Showdown logic was removed (${review.customLogic.length})`);
-	L.push('');
-	L.push('The generator changed this move\'s secondary effects, recoil, drain, crit rate, trapping or self effects, but Showdown also ' +
-		'implements it with custom logic (the listed fields). Check nothing that Kaizo kept was lost.');
-	L.push('');
-	L.push('| Move | Removed Showdown fields | Kaizo effect | Showdown Gen 4 |');
-	L.push('|---|---|---|---|');
-	for (const [, name, parts, clean, ps] of review.customLogic) {
-		L.push(`| ${name} | ${parts.join(', ')} | ${md(clean)} | ${md(ps)} |`);
-	}
-	L.push('');
-
-	L.push(`## 3. Later-generation moves enabled for Gen 4 (${review.newMoves.length})`);
-	L.push('');
-	L.push('Kaizo puts these into old move slots. They use Showdown\'s modern implementation with Kaizo\'s numbers. ' +
-		'Check the behaviour matches (e.g. Scald thawing the target, Hurricane in sun).');
-	L.push('');
-	L.push('| Move | Kaizo effect | Showdown (modern) |');
-	L.push('|---|---|---|');
-	for (const [, name, kz, ps] of review.newMoves) L.push(`| ${name} | ${md(kz.replace(/<[^>]+>/g, ''))} | ${md(ps)} |`);
-	L.push('');
-
-	L.push(`## 4. Special cases handled in code (${review.special.length})`);
-	L.push('');
-	const moveName = id => (dex.moves.get(id).exists ? dex.moves.get(id).name :
-		Object.values(TRAINER_ONLY_MOVES).find(n => toID(n) === id) || id);
-	for (const [id, note] of review.special) L.push(`- **${moveName(id)}**: ${note}`);
-	L.push('');
-
-	L.push(`## 5. Removed moves (${review.removedMoves.length})`);
-	L.push('');
-	L.push('Not in the Kaizo move list, so they are marked `isNonstandard: "Past"`: they can\'t be used in teams or called by Metronome.');
-	L.push('');
-	L.push(review.removedMoves.sort().join(', '));
-	L.push('');
-
-	L.push(`## 6. Evolutions not changed (${review.evolutions.length})`);
-	L.push('');
-	L.push('Showdown checks evolution levels when validating teams (e.g. a level 30 Tyranitar is illegal). These differ ' +
-		'between Kaizo and Showdown but were not applied automatically.');
-	L.push('');
-	for (const [d, note] of review.evolutions) L.push(`- ${d}: ${note}`);
-	L.push('');
-
-	L.push('## 7. Abilities');
-	L.push('');
-	L.push('The generator cannot tell from the text which abilities Kaizo changed, so it changed none. Compare the two columns ' +
-		'and write any changed ones in `abilities.ts`.');
-	L.push('');
-	L.push('| Ability | Kaizo (battle) | Showdown Gen 4 |');
-	L.push('|---|---|---|');
-	for (const ka of Object.values(K.abilities).sort((a, b) => a.name.localeCompare(b.name))) {
-		const battle = (ka.desc && (ka.desc.battle || '')) || '';
-		L.push(`| ${ka.name} | ${md(battle.replace(/<[^>]+>/g, '')) || '_(none)_'} | ${md(shortDescOf('Abilities', ka.id))} |`);
-	}
-	L.push('');
-
-	L.push('## 8. Items and other notes');
-	L.push('');
-	L.push('- Item effects (other than King\'s Rock, Fling power and Natural Gift) were not compared. Check `items.js` in the calc for changed held items.');
-	for (const [name, note] of review.items) L.push(`- ${name}: ${note}`);
-	L.push(`- Added ${review.addedItems.length} holdable items that Showdown doesn't have, so they can be held and flung ` +
-		`(they do nothing else in battle): ${review.addedItems.join(', ')}. TMs, HMs and key items can't be held, so they were skipped.`);
-	L.push('- Learnsets are replaced entirely with Kaizo\'s level-up, TM and tutor moves. Level-up moves from a pre-evolution are ' +
-		'added to the evolved Pokémon at the pre-evolution\'s level (e.g. Infernape gets Ice Punch at 55 from Monferno).');
-	L.push(`- The Kaizo dex has no egg moves, so Showdown's Gen 4 egg moves were kept, except ${EGG_MOVES_REMOVED_BY_KAIZO.join(', ')}, ` +
-		'which Kaizo has removed or restricted, and ' +
-		Object.entries(SPECIES_EGG_MOVES_REMOVED_BY_KAIZO).map(([sp, moves]) => `${moves.join(', ')} on ${sp}`).join('; ') + '.');
-	L.push('- Hidden abilities and Gen 3 transfer moves are not available.');
-	L.push('');
-	fs.writeFileSync(path.join(MOD_DIR, 'REVIEW.md'), L.join('\n'));
-}
-
 const WRAPPERS = {
 	'pokedex.ts': ['Pokedex', '../../../sim/dex-species', 'ModdedSpeciesDataTable'],
 	'learnsets.ts': ['Learnsets', '../../../sim/dex-species', 'ModdedLearnsetDataTable'],
@@ -794,7 +642,7 @@ function writeWrappers() {
 
 fs.mkdirSync(OUT_DIR, {recursive: true});
 
-const {moves, kaizoMoveIDs, kingsRock} = buildMoves();
+const {moves, kaizoMoveIDs, kingsRock, removedMoves} = buildMoves();
 const items = buildItems(kingsRock);
 const pokedex = buildPokedex();
 const learnsets = buildLearnsets(kaizoMoveIDs);
@@ -819,15 +667,12 @@ writeWrappers();
 const counts = {
 	'Pokémon changed (pokedex)': Object.keys(pokedex).length,
 	'Learnsets written': Object.keys(learnsets).length,
-	'Moves with Kaizo data': Object.keys(moves).length - review.removedMoves.length,
-	'Moves removed': review.removedMoves.length,
+	'Moves with Kaizo data': Object.keys(moves).length - removedMoves,
+	'Moves removed': removedMoves,
 	'Items with Kaizo data': Object.keys(items).length,
 	'Ability descriptions': Object.keys(abilities).length,
 };
-writeReview(counts);
 
 console.log(`Platinum Kaizo mod "${MOD_ID}" generated from ${KAIZO_DIR}`);
 for (const [k, v] of Object.entries(counts)) console.log(`  ${k}: ${v}`);
-console.log(`  Needs review: ${review.untranslated.length} move effects, ${review.customLogic.length} moves with custom logic, ` +
-	`${review.newMoves.length} new moves, ${review.evolutions.length} evolutions (see REVIEW.md)`);
 console.log('Run "node build" in pokemon-showdown to compile the mod.');
