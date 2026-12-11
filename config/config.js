@@ -189,13 +189,6 @@ exports.crashguard = true;
  *   Don't change this setting - there aren't any other login servers right now
  */
 exports.loginserver = 'http://play.pokemonshowdown.com/';
-/*
- * Platinum Kaizo: logins are checked against this server's own login system
- * (config/kaizo-login.js) instead of Smogon's, whose login server doesn't accept the
- * self-hosted Kaizo client. The key pair is created in config/kaizo-login/ on first start.
- * Smogon's original key settings were: algo "RSA-SHA1", key id 4, and the public key in
- * config-example.js.
- */
 exports.loginserverkeyalgo = require('./kaizo-login').KEY_ALGO;
 exports.loginserverpublickeyid = 1;
 exports.loginserverpublickey = require('./kaizo-login').publicKey();
@@ -452,11 +445,6 @@ exports.autolockdown = true;
  *
  * Logging in this way will make you considered an unregistered user and grant
  * no authority. You cannot log into a trusted (g+/r%) user account this way.
- *
- * Platinum Kaizo: OFF, so names use real logins (config/kaizo-login.js): registered
- * names need their password. Turning it back on lets anyone take any (non-staff) name
- * with no password, for local testing only. The Kaizo client (below) reads this
- * setting and only skips the login system while it's on.
  */
 exports.noguestsecurity = false;
 
@@ -773,16 +761,6 @@ exports.grouplist = [
 	},
 ];
 
-/**
- * Platinum Kaizo client
- *
- * Serves the self-hosted Showdown client (built with Kaizo data) at this server's own address,
- * e.g. http://localhost:8000, instead of redirecting to play.pokemonshowdown.com, whose
- * teambuilder only knows the official data.
- *
- * The client lives in ../pokemon-showdown-client. After changing the Kaizo mod, rebuild it with
- * `node build full --no-update` in that folder (see data/mods/platinumkaizo-all/README.md).
- */
 const KAIZO_CLIENT_DIR = require('path').resolve(
 	__dirname, '../../pokemon-showdown-client/play.pokemonshowdown.com'
 );
@@ -795,7 +773,6 @@ const KAIZO_MIME_TYPES = {
 	'.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8',
 };
 
-/** The test client page, pointed at this server and told whether names need the login server. */
 function kaizoClientPage() {
 	const fs = require('fs');
 	const html = fs.readFileSync(require('path').join(KAIZO_CLIENT_DIR, 'testclient-old.html'), 'utf8');
@@ -807,18 +784,15 @@ function kaizoClientPage() {
 				registered: false
 			};
 			Config.noguestsecurity = ${!!exports.noguestsecurity};
-			// this server serves the page itself: don't ask to copy data from play.pokemonshowdown.com
 			Config.selfhosted = true;
 		</script>`;
 	return html
 		.replace('<title>Showdown!</title>', '<title>Platinum Kaizo Showdown</title>')
 		.replace(/(<script src="https:\/\/play\.pokemonshowdown\.com\/config\/config\.js"><\/script>)/, `$1\n\t\t${setup}`)
-		// no test key on this server
 		.replace('<script src="../config/testclient-key.js"></script>', '');
 }
 
 exports.customhttpresponse = function (req, res) {
-	// register / log in / change password requests from the client
 	if (require('./kaizo-login').handle(req, res)) return true;
 	if (req.method !== 'GET' && req.method !== 'HEAD') return false;
 	const fs = require('fs');
@@ -829,24 +803,20 @@ exports.customhttpresponse = function (req, res) {
 	} catch {
 		return false;
 	}
-	// let the server handle its own files
 	if (urlPath === '/custom.css' || urlPath.startsWith('/avatars/')) return false;
 
 	const send = (status, type, body) => {
 		res.writeHead(status, {'Content-Type': type, 'Cache-Control': 'no-cache'});
 		res.end(req.method === 'HEAD' ? undefined : body);
 	};
-	// Official ladder COIL values and custom name colours: not used here. (In the client checkout
-	// these are git symlinks, which Windows stores as plain text, so they aren't valid JSON.)
 	if (urlPath === '/config/coil.json' || urlPath === '/config/colors.json') {
 		send(200, KAIZO_MIME_TYPES['.json'], '{}');
 		return true;
 	}
 	const filePath = path.join(KAIZO_CLIENT_DIR, urlPath);
-	if (!filePath.startsWith(KAIZO_CLIENT_DIR + path.sep)) return false; // no "../" escapes
+	if (!filePath.startsWith(KAIZO_CLIENT_DIR + path.sep)) return false;
 	const ext = path.extname(urlPath).toLowerCase();
 
-	// the page itself: "/", "/index.html", or a room link like "/battle-gen4platinumkaizo-1"
 	if (urlPath === '/' || urlPath === '/index.html' || (!ext && !fs.existsSync(filePath))) {
 		try {
 			send(200, KAIZO_MIME_TYPES['.html'], kaizoClientPage());

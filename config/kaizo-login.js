@@ -1,27 +1,8 @@
 'use strict';
 
 /**
- * Platinum Kaizo login server
- *
- * Showdown's accounts live on Smogon's login server (play.pokemonshowdown.com), which only
- * accepts requests from Smogon's own client pages, not from this self-hosted Kaizo client.
- * This module does the same job for this server: it answers the client's `action.php`
- * requests (register, log in, stay logged in, change password, log out) and signs a
- * login "assertion" that the server checks with `loginserverpublickey`, exactly as it
- * would check one from Smogon.
- *
- * Accounts are separate from play.pokemonshowdown.com accounts.
- *
- * Everything is stored in config/kaizo-login/ (created on first start):
- *   accounts.json      usernames and scrypt password hashes (never plain passwords)
- *   private-key.pem    signs logins: anyone with this file can log in as anyone. Keep it private.
- *   public-key.pem     checks logins
- *   session-secret     signs the "stay logged in" cookie
- * Deleting private-key.pem/public-key.pem/session-secret just logs everyone out; deleting
- * accounts.json deletes every account.
- *
- * Staff names: a name listed in config/usergroups.csv can only be registered (or used
- * unregistered) from the server computer itself, so nobody else can claim it first.
+ * MAKE ACCOUNT SETUP SYSTEM SEPERATE FROM play.pokemonshowdown.com.
+ * THESE ACCOUNTS SHOULD BE LINKED TO THIS CUSTOM SERVER ONLY.
  */
 
 const crypto = require('crypto');
@@ -35,11 +16,9 @@ const PUBLIC_KEY_FILE = path.join(DATA_DIR, 'public-key.pem');
 const SECRET_FILE = path.join(DATA_DIR, 'session-secret');
 const USERGROUPS_FILE = path.join(__dirname, 'usergroups.csv');
 
-/** Paths the client sends login requests to (`/~~<server id>/action.php`). */
 const ACTION_PATH = /^\/(~~[a-z0-9-]+\/)?action\.php$/;
 
 const KEY_ALGO = 'RSA-SHA256';
-/** Goes in the assertion; the server only checks it if `legalhosts` is set in config.js. */
 const ASSERTION_HOST = 'kaizo';
 
 const SESSION_COOKIE = 'kaizo_session';
@@ -50,20 +29,15 @@ const MAX_PASSWORD_LENGTH = 512;
 const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const HASH_LENGTH = 64;
 
-/** Per IP address: at most this many wrong passwords per window, and registrations per window. */
 const MAX_FAILED_LOGINS = 10;
 const MAX_REGISTRATIONS = 5;
 const THROTTLE_WINDOW = 60 * 60 * 1000;
 
-// ---------------------------------------------------------------------------------------------
-// Keys and storage
-// ---------------------------------------------------------------------------------------------
-
+// Keys and stuff
 function writePrivateFile(file, contents) {
 	fs.writeFileSync(file, contents, { mode: 0o600 });
 }
 
-/** Creates the signing keys and session secret on first start. Synchronous: config.js needs the key. */
 function ensureKeys() {
 	fs.mkdirSync(DATA_DIR, { recursive: true });
 	if (!fs.existsSync(PRIVATE_KEY_FILE) || !fs.existsSync(PUBLIC_KEY_FILE)) {
@@ -91,11 +65,10 @@ function getKeys() {
 	return keys;
 }
 
-/** For config.js: `loginserverpublickey`. */
+
 exports.publicKey = () => getKeys().publicKey;
 exports.KEY_ALGO = KEY_ALGO;
 
-// Read fresh on every request: the file is small, and several server processes may use it.
 function loadAccounts() {
 	try {
 		return JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8'));
@@ -120,15 +93,10 @@ function staffIDs() {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------------------------
-
 function toID(text) {
 	return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
-/** Same clean-up the client does: no | , ; and tidy spaces. */
 function cleanName(name) {
 	return String(name || '').replace(/[|,;]+/g, '').replace(/\s+/g, ' ').trim();
 }
@@ -166,25 +134,19 @@ function passwordError(password, cpassword) {
 	return null;
 }
 
-/**
- * The challenge part of the `challstr` the client sends back: `keyid|challenge`, and the
- * browser client appends its own `|extra` part after that.
- */
+
 function challengeOf(challstr) {
 	const parts = String(challstr || '').split('|');
 	const challenge = parts.length > 1 ? parts[1] : parts[0];
 	return /^[0-9a-f]+$/i.test(challenge) ? challenge : '';
 }
 
-/** A signed login the server accepts with `/trn name,0,assertion`. userType '1' = unregistered, '2' = registered. */
 function makeAssertion(challenge, userid, userType) {
 	const data = [challenge, userid, userType, Math.floor(Date.now() / 1000), ASSERTION_HOST].join(',');
 	const signature = crypto.createSign(KEY_ALGO).update(data).sign(getKeys().privateKey, 'hex');
 	return `${data};${signature}`;
 }
 
-// Session cookie: userid:expiry:version:signature. `version` changes when the password does,
-// which logs out every other browser.
 function sign(text) {
 	return crypto.createHmac('sha256', getKeys().secret).update(text).digest('hex');
 }
@@ -197,7 +159,6 @@ function sessionCookie(userid, account) {
 
 const CLEAR_COOKIE = `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`;
 
-/** The logged-in account for this request, if its session cookie is valid. */
 function getSession(req, accounts) {
 	const cookies = String(req.headers.cookie || '').split(';');
 	const cookie = cookies.map(c => c.trim()).find(c => c.startsWith(`${SESSION_COOKIE}=`));
@@ -233,12 +194,7 @@ function isLoopback(ip) {
 	return /^(127\.|::ffff:127\.)/.test(ip) || ip === '::1';
 }
 
-/**
- * Who is asking. A reverse proxy on this computer (Caddy, Cloudflare Tunnel, ...) connects
- * from 127.0.0.1 and puts the visitor's address in X-Forwarded-For, so trust that header only
- * from loopback, and only count a request as "from the server computer" when nothing was
- * forwarded.
- */
+
 function requester(req) {
 	const peer = req.socket.remoteAddress || '';
 	const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map(ip => ip.trim()).filter(Boolean);
@@ -247,14 +203,9 @@ function requester(req) {
 	return { ip: visitor, local: false };
 }
 
-// ---------------------------------------------------------------------------------------------
-// Actions (same names and replies as Smogon's login server)
-// ---------------------------------------------------------------------------------------------
-
 const json = data => ']' + JSON.stringify(data);
 
 const actions = {
-	/** On connect: log back in from the session cookie. */
 	upkeep(params, ctx) {
 		const session = getSession(ctx.req, loadAccounts());
 		if (!session) return json({ loggedin: false });
@@ -265,7 +216,6 @@ const actions = {
 		});
 	},
 
-	/** Choosing a name: unregistered names get an assertion, registered ones need a password (`;`). */
 	getassertion(params, ctx) {
 		const userid = toID(params.userid);
 		const error = nameError(userid);
@@ -323,7 +273,6 @@ const actions = {
 		}
 
 		const fields = await newPasswordFields(password);
-		// Reload after the slow hash, in case someone registered the name meanwhile.
 		const accounts = loadAccounts();
 		if (accounts[userid]) return fail(`The name "${name}" is already registered.`);
 		const account = { username: name, ...fields, sessionVersion: 1, registered: new Date().toISOString() };
@@ -368,7 +317,6 @@ const actions = {
 		return json({ actionsuccess: true });
 	},
 
-	/** Keeps the stored capitalisation/spacing in step with the name the user picked. */
 	changeusername(params, ctx) {
 		const accounts = loadAccounts();
 		const session = getSession(ctx.req, accounts);
@@ -380,16 +328,11 @@ const actions = {
 		return json({ actionsuccess: true });
 	},
 
-	/** Teams saved on the login server: not supported, so there are none to load. */
 	getteams() {
 		return json({ teams: [] });
 	},
 };
 
-/**
- * Handles a request if it is for action.php. Call from `customhttpresponse` with `req.body`
- * set to the POST body. Returns true if the request was handled.
- */
 exports.handle = function (req, res) {
 	let url;
 	try {
@@ -406,7 +349,6 @@ exports.handle = function (req, res) {
 		res.end(body);
 	};
 
-	// Only this server's own pages may log in (stops other websites acting for a logged-in user).
 	const origin = req.headers.origin;
 	if (origin) {
 		let originHost = '';
@@ -422,12 +364,10 @@ exports.handle = function (req, res) {
 	const params = Object.fromEntries(url.searchParams);
 	if (req.method === 'POST') Object.assign(params, Object.fromEntries(new URLSearchParams(req.body || '')));
 	const action = Object.prototype.hasOwnProperty.call(actions, params.act) ? actions[params.act] : null;
-	// Anything else Smogon's login server does (ladder lookups, replays) isn't available here.
 	if (!action) {
 		send(404, 'Not supported on this server.');
 		return true;
 	}
-	// Changes must be POSTed so links and images can't trigger them.
 	if (req.method !== 'POST' && !['upkeep', 'getteams'].includes(params.act)) {
 		send(405, 'Use POST.');
 		return true;

@@ -1,24 +1,31 @@
-// Platinum Kaizo formats. These are the only formats on this server (see config/formats.ts).
-// The client's teambuilder recognises any format with "Platinum Kaizo" in its name and shows Kaizo data for it.
-// Tiers and tier-based restrictions are defined in data/mods/platinumkaizo-all/tiers.ts.
-
 import {AGOnlyAbilities, OURestrictedSets} from '../data/mods/platinumkaizo-all/tiers';
+
+type TeamValidator = import('../sim/team-validator').TeamValidator;
 
 const STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
 
-/** OU restrictions, shared by the singles and doubles OU formats. */
+const orList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items[0]);
+
 const KaizoOU = {
 	mod: 'platinumkaizo-all',
 	ruleset: ['Obtainable', 'Species Clause', 'Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod'],
 	banlist: ['AG', 'Uber', ...AGOnlyAbilities],
-	// Lower-tier formats that include an OU format in their ruleset inherit this check too.
-	onValidateSet(this: import('../sim/team-validator').TeamValidator, set: PokemonSet) {
+	checkCanLearn(
+		this: TeamValidator, move: Move, species: Species,
+		setSources: import('../sim/team-validator').PokemonSources, set: PokemonSet
+	) {
+		const unsketchable: Move = Object.create(move, {flags: {value: {...move.flags, nosketch: 1}}});
+		const problem = this.checkCanLearn(unsketchable, species, setSources, set);
+		if (problem?.includes(`can't be Sketched`)) return ` can't learn ${move.name}.`;
+		return problem;
+	},
+	onValidateSet(this: TeamValidator, set: PokemonSet) {
 		const species = this.dex.species.get(set.species);
-		const nature = OURestrictedSets[species.baseSpecies];
-		if (!nature) return;
+		const natures = OURestrictedSets[species.baseSpecies];
+		if (!natures) return;
 		const problems = [];
-		if (this.dex.natures.get(set.nature).name !== nature) {
-			problems.push(`${species.name} must have a ${nature} nature to be used in OU (it has ${set.nature || 'no nature'}).`);
+		if (!natures.includes(this.dex.natures.get(set.nature).name)) {
+			problems.push(`${species.name} must have a ${orList(natures)} nature to be used in OU (it has ${set.nature || 'no nature'}).`);
 		}
 		const lowIVs = STATS.filter(stat => set.ivs[stat] !== 31);
 		if (lowIVs.length) {

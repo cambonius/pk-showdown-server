@@ -3,7 +3,6 @@ import {KaizoTiers} from './tiers';
 
 export const Scripts: ModdedBattleScriptsData = {
 	inherit: 'gen4pt',
-	/** Replaces the inherited vanilla Gen 4 tiers with the Kaizo tiers from tiers.ts. */
 	init() {
 		const assigned: { [baseSpeciesId: string]: string } = {};
 		for (const tier in KaizoTiers) {
