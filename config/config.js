@@ -761,9 +761,13 @@ exports.grouplist = [
 	},
 ];
 
-const KAIZO_CLIENT_DIR = require('path').resolve(
-	__dirname, '../../pokemon-showdown-client/play.pokemonshowdown.com'
-);
+const KAIZO_CLIENT_DIR = (() => {
+	// The client checkout may be named either way, next to the server folder.
+	const candidates = ['pokemon-showdown-client', 'pk-showdown-client'].map(
+		name => require('path').resolve(__dirname, '../..', name, 'play.pokemonshowdown.com')
+	);
+	return candidates.find(dir => require('fs').existsSync(dir)) || candidates[0];
+})();
 const KAIZO_MIME_TYPES = {
 	'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
 	'.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
