@@ -61,6 +61,8 @@ export class ParsedCatalog {
 	readonly filename: string;
 	readonly source: string;
 	readonly lines: string[];
+	/** Line ending of the source file, kept when writing it back (CRLF on Windows checkouts) */
+	readonly eol: string;
 	readonly entries: TranslationEntry[] = [];
 	readonly entriesByKey = new Map<string, TranslationEntry>();
 	readonly entriesByCallKey = new Map<string, TranslationEntry[]>();
@@ -91,7 +93,8 @@ export class ParsedCatalog {
 	constructor(source: string, filename = '<ui>') {
 		this.filename = filename;
 		this.source = source;
-		this.lines = source.split('\n');
+		this.eol = source.includes('\r\n') ? '\r\n' : '\n';
+		this.lines = source.split(/\r?\n/);
 		const values = ParsedCatalog.evaluate(source, filename);
 		let objectStart = -1;
 		let objectEnd = -1;
@@ -237,7 +240,7 @@ export class ParsedCatalog {
 			newLines.push('');
 			lines.splice(insertion, end - insertion, ...newLines);
 		}
-		return { source: lines.join('\n'), added, errors: [] };
+		return { source: lines.join(this.eol), added, errors: [] };
 	}
 
 	/**
@@ -322,7 +325,7 @@ export class ParsedCatalog {
 		}
 		output.push(...this.filterScaffolding(this.lines.slice(cursor, this.objectEnd)));
 		output.push(...locale.lines.slice(locale.objectEnd));
-		const source = output.join('\n');
+		const source = output.join(locale.eol);
 		return { source, comparison: this.compare(new ParsedCatalog(source, locale.filename)) };
 	}
 
