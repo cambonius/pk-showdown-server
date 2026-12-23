@@ -5,8 +5,21 @@ const Custom: import('../../../sim/dex-species').ModdedLearnsetDataTable = {
 };
 
 /*
- * Both rules below are applied after merging, so they survive regenerating keypokeinfo/ with pkmodscript.js.
+ * The rules below are applied after merging, so they survive regenerating keypokeinfo/ with pkmodscript.js.
  */
+
+/**
+ * Extra moves made legal on specific species, as move tutor moves (4T).
+ * Added after the removals below, and a tutor source also gets around the OU ban on AG-only TMs (e.g. Roost).
+ * (Don't put these in Custom above: mergeTables would replace the species' whole learnset.)
+ */
+const ADDED_MOVES: { [speciesid: string]: string[] } = {
+	charizard: ['crosschop', 'roost', 'twister', 'skyattack'],
+	milotic: ['aurasphere', 'moonlight'],
+	kangaskhan: ['fakeout', 'milkdrink'],
+	alakazam: ['earthpower'],
+	steelix: ['glare', 'headsmash'],
+};
 
 /** Moves taken out of every learnset, except for the listed species. */
 const REMOVED_MOVES: { [moveid: string]: string[] } = {
@@ -42,5 +55,18 @@ function removeMoves(table: import('../../../sim/dex-species').ModdedLearnsetDat
 	return table;
 }
 
+function addMoves(table: import('../../../sim/dex-species').ModdedLearnsetDataTable) {
+	for (const [id, moves] of Object.entries(ADDED_MOVES)) {
+		if (!table[id]?.learnset) throw new Error(`learnsets.ts ADDED_MOVES: no Kaizo learnset for "${id}"`);
+		const learnset = {...table[id].learnset};
+		for (const move of moves) {
+			const sources = learnset[move] || [];
+			if (!sources.includes('4T')) learnset[move] = [...sources, '4T'];
+		}
+		table[id] = {...table[id], learnset};
+	}
+	return table;
+}
+
 export const Learnsets: import('../../../sim/dex-species').ModdedLearnsetDataTable =
-	removeMoves(mergeTables(Generated, Custom));
+	addMoves(removeMoves(mergeTables(Generated, Custom)));
