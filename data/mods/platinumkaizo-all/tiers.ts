@@ -59,3 +59,18 @@ export const OURestrictedSets: { [species: string]: RestrictedSet } = {
 	Snover: SnoverLine, Abomasnow: SnoverLine,
 	Trapinch: TrapinchLine, Vibrava: TrapinchLine, Flygon: TrapinchLine,
 };
+
+/**
+ * Moves that are legal only in Platinum Kaizo AG, on these species (and their formes, e.g. every Arceus).
+ * The AG format checks this on top of the normal learnsets, and the teambuilder shows them in AG only.
+ */
+export const AGOnlyLearnsets: { [move: string]: string[] } = {
+	'Trick Room': [
+		'Porygon-Z', 'Abra', 'Kadabra', 'Alakazam', 'Slowpoke', 'Slowbro', 'Slowking', 'Gastly', 'Haunter', 'Gengar',
+		'Drowzee', 'Hypno', 'Exeggcute', 'Exeggutor', 'Starmie', 'Porygon', 'Jynx', 'Mewtwo', 'Mew', 'Natu', 'Xatu',
+		'Espeon', 'Misdreavus', 'Girafarig', 'Porygon2', 'Stantler', 'Smoochum', 'Celebi', 'Ralts', 'Kirlia', 'Gardevoir',
+		'Spoink', 'Grumpig', 'Spinda', 'Lunatone', 'Solrock', 'Claydol', 'Kecleon', 'Shuppet', 'Banette', 'Duskull',
+		'Dusclops', 'Chimecho', 'Jirachi', 'Deoxys', 'Mismagius', 'Chingling', 'Bronzor', 'Bronzong', 'Mime Jr.', 'Gallade',
+		'Dusknoir', 'Uxie', 'Mesprit', 'Azelf', 'Dialga', 'Palkia', 'Cresselia', 'Arceus',
+	],
+};

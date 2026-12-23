@@ -245,6 +245,14 @@ exports.disablebasicnamefilter = false;
 exports.allowrequestingties = true;
 
 /**
+ * defaultdataformat - the format whose data /dt, /data, /learn and similar commands use
+ *   when no format is given and the room has no default format and isn't a battle.
+ *   Leave empty to use the latest generation's data.
+ *   Platinum Kaizo: so /dt shows Kaizo data (e.g. Big Nugget's Fling power is 250, not 130) everywhere.
+ */
+exports.defaultdataformat = 'gen4platinumkaizoou';
+
+/**
  * report joins and leaves - shows messages like "<USERNAME> joined"
  *   Join and leave messages are small and consolidated, so there will never
  *   be more than one line of messages.

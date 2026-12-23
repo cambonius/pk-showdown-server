@@ -59,17 +59,25 @@ const Custom: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	copycat: {
 		inherit: true,
-		onHit(pokemon) {
+		// +1 priority comes from the generated data. The generated target ("scripted") aimed Copycat at the foe,
+		// which then got to use the copied move itself, so Copycat targets its user, like the vanilla move.
+		target: 'self',
+		onHit(target, source) {
+			// The last move used in the battle before Copycat, by any Pokemon
 			const move = this.lastMove;
-			if (!move) return;
-			if (move.id === 'drillrun' || (move.id === 'hiddenpower' && ['Grass', 'Psychic', 'Flying'].includes(move.type))) {
+			if (!move) return false;
+			if (move.id === 'drillrun') {
+				this.add('message', "As of the most recent Platinum Kaizo Patch, Copycat-ing Drill Run is bugged and will always fail.");
+				return false;
+			}
+			if (move.id === 'hiddenpower' && ['Grass', 'Psychic', 'Flying'].includes(move.type)) {
 				return false;
 			}
 			if (move.flags['failcopycat'] || (this.field.pseudoWeather['gravity'] && move.flags['gravity']) ||
-				(pokemon.volatiles['healblock'] && move.flags['heal'])) {
+				(source.volatiles['healblock'] && move.flags['heal'])) {
 				return false;
 			}
-			this.actions.useMove(move.id, pokemon);
+			this.actions.useMove(move.id, source);
 		},
 		...describe("Has increased priority. Causes the user to use the last used move in the battle. " +
 			"(Fails if the last used move is Drill Run, HP Grass, HP Psychic, or HP Flying)"),
@@ -217,4 +225,20 @@ const Custom: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 };
 
-export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = mergeTables(Generated, Custom);
+/**
+ * pkmodscript.js copies Kaizo's in-game target codes, where "scripted" means "depends on the move".
+ * In Showdown, "scripted" aims the move at the foe, so these moves hit the wrong Pokemon (e.g. the foe got to use
+ * the move called by Sleep Talk or Metronome) or failed outright. They target their user, like the vanilla moves.
+ * Copycat gets the same fix in Custom above.
+ */
+const SELF_TARGETED: IDEntry[] = ['assist', 'magiccoat', 'metronome', 'mirrormove', 'naturepower', 'sleeptalk'];
+
+function fixTargets(table: import('../../../sim/dex-moves').ModdedMoveDataTable) {
+	for (const id of SELF_TARGETED) {
+		if (!table[id]) throw new Error(`moves.ts SELF_TARGETED: no Kaizo move "${id}"`);
+		table[id] = { ...table[id], target: 'self' };
+	}
+	return table;
+}
+
+export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = fixTargets(mergeTables(Generated, Custom));

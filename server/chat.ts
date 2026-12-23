@@ -322,7 +322,9 @@ export abstract class MessageContext {
 		}
 
 		const room = (this as any as CommandContext).room;
-		const { dex, format } = this.extractFormat(room?.settings.defaultFormat || room?.battle?.format, allowRules);
+		const { dex, format } = this.extractFormat(
+			room?.settings.defaultFormat || room?.battle?.format || Config.defaultdataformat, allowRules
+		);
 		return { dex, format, targets };
 	}
 	extractFormat(formatOrMod?: string, allowRules?: boolean): { dex: ModdedDex, format: Format | null, isMatch: boolean } {

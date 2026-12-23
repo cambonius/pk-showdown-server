@@ -35,13 +35,16 @@ const REMOVED_MOVES: { [moveid: string]: string[] } = {
  */
 const REMOVE_EGG_MOVES = true;
 
-function removeMoves(table: import('../../../sim/dex-species').ModdedLearnsetDataTable) {
-	for (const id in table) {
+type LearnsetTable = import('../../../sim/dex-species').ModdedLearnsetDataTable;
+type MoveSource = import('../../../sim/dex-species').MoveSource;
+
+function removeMoves(table: LearnsetTable) {
+	for (const id of Object.keys(table) as IDEntry[]) {
 		const original = table[id]?.learnset;
 		if (!original) continue;
 		let changed = false;
 		const learnset: typeof original = {};
-		for (const [move, sources] of Object.entries(original)) {
+		for (const [move, sources] of Object.entries(original) as [IDEntry, MoveSource[]][]) {
 			if (REMOVED_MOVES[move] && !REMOVED_MOVES[move].includes(id)) {
 				changed = true;
 				continue;
@@ -55,8 +58,8 @@ function removeMoves(table: import('../../../sim/dex-species').ModdedLearnsetDat
 	return table;
 }
 
-function addMoves(table: import('../../../sim/dex-species').ModdedLearnsetDataTable) {
-	for (const [id, moves] of Object.entries(ADDED_MOVES)) {
+function addMoves(table: LearnsetTable) {
+	for (const [id, moves] of Object.entries(ADDED_MOVES) as [IDEntry, IDEntry[]][]) {
 		if (!table[id]?.learnset) throw new Error(`learnsets.ts ADDED_MOVES: no Kaizo learnset for "${id}"`);
 		const learnset = {...table[id].learnset};
 		for (const move of moves) {

@@ -7,10 +7,6 @@ export const Scripts: ModdedBattleScriptsData = {
 		// Moves use their exact Platinum Kaizo PP: no PP Ups, so max PP is never a fraction (e.g. 1 * 8/5 = 1.6).
 		for (const id in this.data.Moves) {
 			if (!this.data.Moves[id].noPPBoosts) this.modData('Moves', id).noPPBoosts = true;
-			// Typed Hidden Powers (always 70 BP) are removed; only plain Hidden Power, whose type depends on IVs, stays.
-			if (id !== 'hiddenpower' && toID(this.data.Moves[id].placeholderFor) === 'hiddenpower') {
-				this.modData('Moves', id).isNonstandard = 'Past';
-			}
 		}
 
 		const assigned: { [baseSpeciesId: string]: string } = {};

@@ -1,9 +1,24 @@
 import { toID } from '../sim/dex-data';
 import {
-	AGOnlyAbilities, AGOnlyItems, AGOnlyMoves, AGOnlySpeciesAbilities, AGOnlyTMMoves, OURestrictedSets,
+	AGOnlyAbilities, AGOnlyItems, AGOnlyLearnsets, AGOnlyMoves, AGOnlySpeciesAbilities, AGOnlyTMMoves, OURestrictedSets,
 } from '../data/mods/platinumkaizo-all/tiers';
 
 type TeamValidator = import('../sim/team-validator').TeamValidator;
+type PokemonSources = import('../sim/team-validator').PokemonSources;
+
+/** Kaizo's Sketch transforms the user instead of copying a move, so no move can be learned by Sketching it */
+function checkKaizoLearnset(
+	this: TeamValidator, move: Move, species: Species, setSources: PokemonSources, set: PokemonSet
+) {
+	const unsketchable: Move = Object.create(move, { flags: { value: { ...move.flags, nosketch: 1 } } });
+	const problem = this.checkCanLearn(unsketchable, species, setSources, set);
+	if (problem?.includes(`can't be Sketched`)) return ` can't learn ${move.name}.`;
+	return problem;
+}
+
+/** AGOnlyLearnsets as move ID -> base species IDs */
+const AG_ONLY_LEARNSETS: { [moveid: string]: string[] } = {};
+for (const [move, species] of Object.entries(AGOnlyLearnsets)) AG_ONLY_LEARNSETS[toID(move)] = species.map(toID);
 
 const STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
 
@@ -20,10 +35,7 @@ const KaizoOU = {
 			abilities.map(ability => `${species} + ${ability}`)
 		)),
 	],
-	checkCanLearn(
-		this: TeamValidator, move: Move, species: Species,
-		setSources: import('../sim/team-validator').PokemonSources, set: PokemonSet
-	) {
+	checkCanLearn(this: TeamValidator, move: Move, species: Species, setSources: PokemonSources, set: PokemonSet) {
 		if (AGOnlyTMMoves.map(toID).includes(move.id)) {
 			const level = set.level || 100;
 			const learnableWithoutTM = this.dex.species.getFullLearnset(species.id).some(({ learnset }) => (
@@ -33,10 +45,7 @@ const KaizoOU = {
 			));
 			if (!learnableWithoutTM) return ` can't learn ${move.name} (its TM is banned).`;
 		}
-		const unsketchable: Move = Object.create(move, { flags: { value: { ...move.flags, nosketch: 1 } } });
-		const problem = this.checkCanLearn(unsketchable, species, setSources, set);
-		if (problem?.includes(`can't be Sketched`)) return ` can't learn ${move.name}.`;
-		return problem;
+		return checkKaizoLearnset.call(this, move, species, setSources, set);
 	},
 	onValidateSet(this: TeamValidator, set: PokemonSet) {
 		const species = this.dex.species.get(set.species);
@@ -88,5 +97,22 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		desc: `Doubles with Platinum Kaizo's Pok&eacute;mon, moves, abilities and learnsets. Only Pok&eacute;mon in OU and lower tiers are allowed.`,
 		gameType: 'doubles',
 		...KaizoOU,
+	},
+	{
+		name: "[Gen 4] Platinum Kaizo AG",
+		desc: `Singles with Platinum Kaizo's Pok&eacute;mon, moves, abilities and learnsets, where anything in the game is allowed: ` +
+			`AG-tier Pok&eacute;mon, weather-setting abilities, every item, every TM, and EVs.`,
+		mod: 'platinumkaizo-all',
+		ruleset: ['Obtainable', 'HP Percentage Mod', 'Cancel Mod'],
+		checkCanLearn(this: TeamValidator, move: Move, species: Species, setSources: PokemonSources, set: PokemonSet) {
+			const learners = AG_ONLY_LEARNSETS[move.id];
+			// a move learned before evolving is kept, so prevos on the list count too
+			let learner: Species | null = learners ? species : null;
+			while (learner?.exists) {
+				if (learners.includes(toID(learner.baseSpecies))) return null;
+				learner = learner.prevo ? this.dex.species.get(learner.prevo) : null;
+			}
+			return checkKaizoLearnset.call(this, move, species, setSources, set);
+		},
 	},
 ];
