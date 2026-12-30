@@ -804,6 +804,7 @@ function kaizoClientPage() {
 			};
 			Config.noguestsecurity = ${!!exports.noguestsecurity};
 			Config.selfhosted = true;
+			Config.hideintersticebydefault = true;
 		</script>`;
 	return html
 		.replace('<title>Showdown!</title>', '<title>Platinum Kaizo Showdown</title>')
