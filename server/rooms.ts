@@ -2092,13 +2092,14 @@ export class GameRoom extends BasicRoom {
 			battle.replaySaved = true;
 		}
 
-		// If we have a direct connection to a Replays database, just upload the replay
-		// directly.
+		// If we have a direct connection to a Replays database, or our own replay
+		// store (Config.replaystore), just upload the replay directly.
 
-		if (Replays.db) {
-			const idWithServer = Config.serverid === 'showdown' ? id : `${Config.serverid}-${id}`;
+		const replayStore: { add: typeof Replays.add } | null = Config.replaystore || (Replays.db ? Replays : null);
+		if (replayStore) {
+			const idWithServer = Config.serverid === 'showdown' || Config.replaystore ? id : `${Config.serverid}-${id}`;
 			try {
-				const fullid = await Replays.add({
+				const fullid = await replayStore.add({
 					id: idWithServer,
 					log,
 					players: battle.players.map(p => p.name),

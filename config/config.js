@@ -201,8 +201,15 @@ exports.routes = {
 	root: 'pokemonshowdown.com',
 	client: 'play.pokemonshowdown.com',
 	dex: 'dex.pokemonshowdown.com',
-	replays: 'replay.pokemonshowdown.com',
+	// Replays are saved and shown by this server (see kaizo-replays.js)
+	replays: 'showdown.pkshowdown.com/replays',
 };
+
+/**
+ * replaystore - where uploaded replays are saved, instead of sending them to
+ *   replay.pokemonshowdown.com, which refuses replays from unregistered servers
+ */
+exports.replaystore = require('./kaizo-replays');
 
 /**
  * crashguardemail - if the server has been running for more than an hour
@@ -806,6 +813,7 @@ function kaizoClientPage() {
 
 exports.customhttpresponse = function (req, res) {
 	if (require('./kaizo-login').handle(req, res)) return true;
+	if (require('./kaizo-replays').handle(req, res)) return true;
 	if (req.method !== 'GET' && req.method !== 'HEAD') return false;
 	const fs = require('fs');
 	const path = require('path');
